@@ -100,6 +100,18 @@ static XrmOptionDescRec options[] = {
 //  Special, catch-all option here --
 //    xosview -xrm "*memFreeColor: purple" should work, for example.
 { "-xrm", "*xrm", XrmoptionResArg, (caddr_t) NULL },
+
+//  gr_osview style resources
+{ "-grosview", "*grosview", XrmoptionNoArg, "False" },
+{ "+grosview", "*grosview", XrmoptionNoArg, "True" },
+{ "-grosviewGraph", "*grosviewGraph", XrmoptionNoArg, "False" },
+{ "+grosviewGraph", "*grosviewGraph", XrmoptionNoArg, "True" },
+{ "-grosviewPeaks", "*grosviewShowPeaks", XrmoptionNoArg, "False" },
+{ "+grosviewPeaks", "*grosviewShowPeaks", XrmoptionNoArg, "True" },
+{ "-grosviewLimits", "*grosviewShowLimits", XrmoptionNoArg, "False" },
+{ "+grosviewLimits", "*grosviewShowLimits", XrmoptionNoArg, "True" },
+{ "-grosviewScale", "*grosviewShowScale", XrmoptionNoArg, "False" },
+{ "+grosviewScale", "*grosviewShowScale", XrmoptionNoArg, "True" },
 };
 //  This auto-detects changes in the number of options.
 static const int NUM_OPTIONS = sizeof(options) / sizeof(options[0]);

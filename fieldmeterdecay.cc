@@ -25,6 +25,7 @@
 //	 dodecay_ variable according to the, e.g., xosview*cpuDecay resource.
 
 #include "fieldmeterdecay.h"
+#include <math.h>
 #include <iostream>
 
 
@@ -60,6 +61,136 @@ void FieldMeterDecay::drawfields( int mandatory ){
 
   if ( total_ == 0.0 )
     return;
+
+  if ( parent_->isGrosview() ) {
+    if ( width_ <= 0 || height_ <= 0 )
+      return;
+
+    const GrosviewTheme &gv = parent_->gvTheme();
+    double activeFrac = computeActiveFrac();
+    updatePeak( activeFrac );
+
+    if ( gv.drawAxisLabels && fabs( total_ - lastScaleTotal_ ) > 1e-6 )
+      drawGrosviewScale();
+
+    if ( firsttime_ ) {
+      firsttime_ = 0;
+      mandatory = 1;
+      double sumNorm = 0.0;
+      for ( int i = 0; i < numfields_; i++ ) {
+        double nf = ( i == numfields_ - 1 && numfields_ > 1 )
+          ? ( (1.0 - sumNorm) > 0.0 ? (1.0 - sumNorm) : 0.0 )
+          : ( fields_[i] / total_ );
+        if ( nf < 0.0 ) nf = 0.0;
+        if ( nf > 1.0 ) nf = 1.0;
+        sumNorm += nf;
+        decay_[i] = nf;
+      }
+    }
+
+    const double alpha = 0.97;
+    double sumNorm = 0.0;
+    for ( int i = 0; i < numfields_; i++ ) {
+      double nf = ( i == numfields_ - 1 && numfields_ > 1 )
+        ? ( (1.0 - sumNorm) > 0.0 ? (1.0 - sumNorm) : 0.0 )
+        : ( fields_[i] / total_ );
+      if ( nf < 0.0 ) nf = 0.0;
+      if ( nf > 1.0 ) nf = 1.0;
+      sumNorm += nf;
+      decay_[i] = alpha * decay_[i] + ( 1.0 - alpha ) * nf;
+      lastDecayval_[i] = decay_[i];
+    }
+
+    int halfH = height_ / 2;
+    int sepH = ( height_ >= 5 ) ? 1 : 0;
+    int botY = halfH + sepH;
+    int botH = height_ - botY;
+
+    bool buffered = parent_->beginBuffer( width_, height_ );
+    int ox = buffered ? 0 : x_;
+    int oy = buffered ? 0 : y_;
+
+    parent_->setForeground( gv.barBg );
+    parent_->fillRect( ox, oy, width_, height_ );
+
+    int curX = 0, decX = 0;
+    int activeTopEnd = 0, activeBotEnd = 0;
+    for ( int i = 0; i < numfields_; i++ ) {
+      int tw = (int)( 0.5 + fabs( ( width_ * fields_[i] ) / total_ ) );
+      int dw = (int)( 0.5 + width_ * decay_[i] );
+      if ( curX + tw > width_ || i == numfields_ - 1 )
+        tw = width_ - curX;
+      if ( decX + dw > width_ || i == numfields_ - 1 )
+        dw = width_ - decX;
+
+      parent_->setForeground( effectiveFieldColor(i) );
+      if ( tw > 0 && halfH > 0 )
+        parent_->fillRect( ox + curX, oy, tw, halfH );
+      if ( dw > 0 && botH > 0 )
+        parent_->fillRect( ox + decX, oy + botY, dw, botH );
+
+      if ( i < numfields_ - 1 ) {
+        activeTopEnd = curX + tw;
+        activeBotEnd = decX + dw;
+      }
+      lastvals_[i] = tw;
+      lastx_[i] = curX;
+      curX += tw;
+      decX += dw;
+    }
+
+    if ( sepH > 0 ) {
+      parent_->setForeground( gv.barShadow );
+      parent_->drawTargetLine( ox, oy + halfH, ox + width_ - 1, oy + halfH );
+    }
+
+    if ( gv.bevel && gv.ticks > 1 && height_ >= 4 ) {
+      parent_->setForeground( gv.grid );
+      for ( int t = 1; t < gv.ticks; t++ ) {
+        int gx = ( t * ( width_ - 1 ) ) / gv.ticks;
+        if ( gx > activeTopEnd + 1 && halfH > 0 )
+          parent_->drawTargetLine( ox + gx, oy, ox + gx, oy + halfH - 1 );
+        if ( gx > activeBotEnd + 1 && botH > 0 )
+          parent_->drawTargetLine( ox + gx, oy + botY, ox + gx, oy + height_ - 1 );
+      }
+    }
+
+    if ( gv.showLimits && limitFrac_ > 0.0 && limitFrac_ <= 1.0 ) {
+      int lx = ox + (int)( limitFrac_ * ( width_ - 1 ) + 0.5 );
+      parent_->setLineDashed( true );
+      parent_->setForeground( gv.limColor );
+      parent_->drawTargetLine( lx, oy, lx, oy + height_ - 1 );
+      parent_->setLineDashed( false );
+    }
+
+    int peakPx = ( gv.showPeaks && peakFrac_ > 0.005 )
+      ? (int)( peakFrac_ * ( width_ - 1 ) + 0.5 )
+      : -1;
+    lastPeakPx_ = peakPx;
+    if ( peakPx >= 0 ) {
+      int px = peakPx;
+      if ( px < 1 ) px = 1;
+      if ( px > width_ - 2 ) px = width_ - 2;
+      parent_->setForeground( gv.barShadow );
+      parent_->drawTargetLine( ox + px - 1, oy, ox + px - 1, oy + height_ - 1 );
+      parent_->setForeground( gv.maxColor );
+      parent_->fillRect( ox + px, oy, 2, height_ );
+      if ( height_ >= 5 ) {
+        int capX = ( px > 0 ) ? ( px - 1 ) : 0;
+        int capW = ( capX + 4 <= width_ ) ? 4 : ( width_ - capX );
+        parent_->fillRect( ox + capX, oy, capW, 2 );
+      }
+    }
+
+    if ( buffered )
+      parent_->endBuffer( x_, y_, width_, height_ );
+
+    if ( wantsGrosviewBoxes() )
+      drawGrosviewBoxes( mandatory );
+    else if ( dousedlegends_ && !( gv.numericBoxes && print_ == PERCENT ) )
+      drawGrosviewUsed( mandatory );
+    return;
+  }
 
   int halfheight = height_ / 2;
   int decaytwidth, decayx = x_;

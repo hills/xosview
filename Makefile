@@ -22,6 +22,16 @@ OPTFLAGS ?= -Wall -O3
 CPPFLAGS += $(OPTFLAGS) -I. -MMD
 LDLIBS += -lX11 -lXpm
 
+USE_XFT ?= 1
+ifeq ($(USE_XFT), 1)
+XFT_CFLAGS := $(shell pkg-config --cflags xft 2>/dev/null)
+XFT_LIBS   := $(shell pkg-config --libs xft 2>/dev/null)
+ifneq ($(XFT_LIBS),)
+CPPFLAGS += -DUSE_XFT $(XFT_CFLAGS)
+LDLIBS   += $(XFT_LIBS)
+endif
+endif
+
 OBJS = Host.o \
 	Xrm.o \
 	bitfieldmeter.o \

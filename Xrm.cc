@@ -134,6 +134,7 @@ Listed from weakest to strongest:
   //  Put the default, compile-time options as the lowest priority.
   _db = XrmGetStringDatabase (defaultXResourceString);
 
+#if 0  // Defeat all external X resources (app-defaults, xrdb, ~/.Xdefaults, XENVIRONMENT).
   //  Merge in the system resource database.
   char rfilename[2048];
   int result;
@@ -214,6 +215,9 @@ Listed from weakest to strongest:
     //  The XENVIRONMENT file overrides all of the above.
     XrmCombineFileDatabase (xenvfile, &_db, 1);
   }
+#else
+  (void)display;
+#endif
   //  Command-line resources override system and user defaults.
   XrmDatabase cmdlineRdb_ = NULL;
   XrmParseCommand (&cmdlineRdb_, options, NUM_OPTIONS, instanceName(),

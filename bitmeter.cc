@@ -77,6 +77,34 @@ void BitMeter::drawBits( int mandatory ){
 }
 
 void BitMeter::draw( void ){
+  if ( parent_->isGrosview() ) {
+    const GrosviewTheme &gv = parent_->gvTheme();
+    int bevel = gv.bevelSize;
+    if ( gv.bevel ) {
+      parent_->drawBevel( x_ - 2, y_ - 2, width_ + 4, height_ + 4, 1,
+                          gv.barShadow, gv.barHighlight );
+      parent_->drawBevel( x_ - 1, y_ - 1, width_ + 2, height_ + 2, 1,
+                          gv.barShadow, gv.barFrame );
+    } else {
+      parent_->setForeground( gv.barFrame );
+      parent_->drawRectangle( x_ - 1, y_ - 1, width_ + 1, height_ + 1 );
+    }
+    if ( dolegends_ && gv.titleRowH > 0 ) {
+      int baseline = y_ - bevel - 3;
+      parent_->setForeground( gv.title );
+      parent_->drawString( x_ - bevel, baseline, title_ );
+      if ( docaptions_ && legend_ && legend_[0] != '\0' ) {
+        parent_->useSmallFont( true );
+        parent_->setForeground( gv.legend );
+        parent_->drawString( x_ - bevel + parent_->textWidth( title_ ) + 8,
+                             baseline, legend_ );
+        parent_->useSmallFont( false );
+      }
+    }
+    drawBits( 1 );
+    return;
+  }
+
   parent_->lineWidth( 1 );
   parent_->setForeground( parent_->foreground() );
   parent_->drawFilledRectangle( x_ -1, y_ - 1, width_ + 2, height_ + 2 );

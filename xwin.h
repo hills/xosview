@@ -5,6 +5,9 @@
 #include <string.h>
 #include <X11/Xlib.h>
 #include <X11/Xutil.h>
+#ifdef USE_XFT
+#include <X11/Xft/Xft.h>
+#endif
 #include <iostream>
 
 class XWin;
@@ -36,7 +39,7 @@ public:
     { XClearArea( display_, window_, x, y, width, height, False ); }
   unsigned long allocColor( const char *name );
   void setForeground( unsigned long pixelvalue )
-    { XSetForeground( display_, gc_, pixelvalue ); }
+    { currentFg_ = pixelvalue; XSetForeground( display_, gc_, pixelvalue ); }
   void setBackground( unsigned long pixelvalue )
     { XSetBackground( display_, gc_, pixelvalue ); }
   void setStipple( Pixmap stipple)
@@ -66,16 +69,33 @@ public:
     { XDrawRectangle( display_, window_, gc_, x, y, width, height ); }
   void drawFilledRectangle( int x, int y, int width, int height )
     { XFillRectangle( display_, window_, gc_, x, y, width + 1, height + 1 ); }
-  void drawString( int x, int y, const char *str )
-    { XDrawString( display_, window_, gc_, x, y, str, strlen( str ) ); }
+  void drawString( int x, int y, const char *str );
   void copyArea( int src_x, int src_y, int width, int height, int dest_x, int dest_y )
     { XCopyArea( display_, window_, window_, gc_, src_x, src_y, width, height, dest_x, dest_y ); }
-  int textWidth( const char *str, int n )
-    { return XTextWidth( font_, str, n ); }
+  void fillRect( int x, int y, int width, int height )
+    { if ( width > 0 && height > 0 ) XFillRectangle( display_, target_, gc_, x, y, width, height ); }
+  void drawTargetLine( int x1, int y1, int x2, int y2 )
+    { XDrawLine( display_, target_, gc_, x1, y1, x2, y2 ); }
+  void drawTargetRectangle( int x, int y, int width, int height )
+    { if ( width > 0 && height > 0 ) XDrawRectangle( display_, target_, gc_, x, y, width, height ); }
+  void drawBevel( int x, int y, int w, int h, int thickness,
+                  unsigned long topLeft, unsigned long bottomRight );
+  void setLineDashed( bool dashed );
+  bool beginBuffer( int w, int h );
+  void endBuffer( int dst_x, int dst_y, int w, int h );
+  void setSmallFont( const char *preferred );
+  void useSmallFont( bool useSmall );
+  int smallTextWidth( const char *str, int n );
+  int smallTextWidth( const char *str )
+    { return smallTextWidth( str, strlen( str ) ); }
+  int smallTextAscent( void );
+  int smallTextDescent( void );
+  int smallTextHeight( void ) { return smallTextAscent() + smallTextDescent(); }
+  int textWidth( const char *str, int n );
   int textWidth( const char *str )
     { return textWidth( str, strlen( str ) ); }
-  int textAscent( void ) { return font_->ascent; }
-  int textDescent( void ) { return font_->descent; }
+  int textAscent( void );
+  int textDescent( void );
   int textHeight( void ) { return textAscent() + textDescent(); }
 
 
@@ -117,6 +137,28 @@ protected:
   Window        window_;        //  Application's main window
   GC            gc_;            //  The graphics context for the window
   XFontStruct   *font_;         //  Info on the default font
+  XFontStruct   *smallFont_;    //  Optional compact font for gr_osview ticks/swatches
+  bool          ownsSmallFont_; //  True if smallFont_ must be freed separately
+  Drawable      target_;        //  Current drawing target (window_ or buffer_)
+  Pixmap        buffer_;        //  Scratch offscreen Pixmap for flicker-free drawing
+  int           buf_w_, buf_h_; //  Current dimensions of buffer_
+  unsigned long currentFg_;     //  Last foreground pixel set via setForeground()
+  bool          useSmallFont_;  //  True while compact font is active
+#ifdef USE_XFT
+  XftDraw       *xftDraw_;
+  XftFont       *xftFont_;
+  XftFont       *xftSmallFont_;
+  bool          ownsXftSmallFont_;
+  struct XftColorEntry {
+    unsigned long pixel;
+    XftColor color;
+    bool valid;
+  };
+  static const int XFT_COLOR_CACHE_SIZE = 32;
+  XftColorEntry xftColorCache_[XFT_COLOR_CACHE_SIZE];
+  int           xftColorCacheNext_;
+  XftColor      *getXftColor( unsigned long pixel );
+#endif
   char          *name_;         //  Application's name
   XTextProperty title_;         //  Window name for title bar
   XTextProperty iconname_;      //  Icon name for icon label

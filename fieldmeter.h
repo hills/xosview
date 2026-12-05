@@ -30,6 +30,7 @@ public:
   void draw( void );
   void checkevent( void );
   void disableMeter ( void );
+  virtual bool wantsGrosviewBoxes( void ) const;
 
   virtual void checkResources( void );
 
@@ -54,6 +55,31 @@ protected:
   bool checkX(int x, int width) const;
 
   void setNumFields(int n);
+
+  // gr_osview rendering helpers & state
+  double peakFrac_;
+  double peakVal_;
+  int peakHoldCounter_;
+  int lastPeakPx_;
+  double limitFrac_;
+  double lastScaleTotal_;
+  double lastBoxTotal_;
+  double lastBoxPeak_;
+  double lastBoxUsed_;
+
+  virtual bool isStripMode( void ) const { return false; }
+  virtual double stripSpanSecs( void ) const { return 0.0; }
+  unsigned long effectiveFieldColor( int field ) const;
+  double computeActiveFrac( void ) const;
+  void updatePeak( double activeFrac );
+  void formatScaleVal( double val, char *buf, size_t len ) const;
+  void formatUsedStr( char *buf, size_t len ) const;
+  void drawGrosviewHeader( void );
+  void drawGrosviewUsed( int mandatory );
+  void drawGrosviewBoxes( int mandatory );
+  void drawGrosviewScale( void );
+  void drawGrosviewLimitNotches( double activeFrac );
+  void drawGrosviewBarFields( int mandatory );
 
 
 private:

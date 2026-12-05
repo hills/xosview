@@ -43,6 +43,7 @@ public:
   int getY() const { return y_; }
   int getWidth() const { return width_; }
   int getHeight() const { return height_; }
+  virtual bool wantsGrosviewBoxes( void ) const { return false; }
 
   virtual void checkResources( void );
 

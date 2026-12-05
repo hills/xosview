@@ -29,6 +29,9 @@ public:
 
 protected:
   void setNumCols( int n );
+  virtual bool isStripMode( void ) const;
+  virtual double stripSpanSecs( void ) const;
+  void drawGrosviewStrip( int mandatory );
 
   int useGraph_;
   int graphNumCols_;

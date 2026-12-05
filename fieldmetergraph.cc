@@ -23,6 +23,7 @@
 //       useGraph_ variable according to the, e.g., xosview*cpuGraph resource.
 
 #include "fieldmetergraph.h"
+#include <math.h>
 #include <stdio.h>
 
 
@@ -49,16 +50,38 @@ FieldMeterGraph::~FieldMeterGraph( void )
 	delete [] heightfield_;
 }
 
+bool FieldMeterGraph::isStripMode( void ) const
+{
+	if ( useGraph_ )
+		return true;
+	if ( parent_->isGrosview() && parent_->gvTheme().forceGraph )
+		return true;
+	return false;
+}
+
+double FieldMeterGraph::stripSpanSecs( void ) const
+{
+	if ( priority_ <= 0 || MAX_SAMPLES_PER_SECOND <= 0.0 )
+		return 0.0;
+	return (double)graphNumCols_ * ( (double)priority_ / MAX_SAMPLES_PER_SECOND );
+}
+
 void FieldMeterGraph::drawfields( int mandatory )
 {
 	int i,j;
 	enum XOSView::windowVisibilityState currWinState;
 
-	if( !useGraph_ )
+	if( !isStripMode() )
 	{
 		// Call FieldMeterDecay code if this meter should not be
 		// drawn as a graph
 		FieldMeterDecay::drawfields( mandatory );
+		return;
+	}
+
+	if( parent_->isGrosview() )
+	{
+		drawGrosviewStrip( mandatory );
 		return;
 	}
 
@@ -204,4 +227,136 @@ void FieldMeterGraph::setNumCols( int n )
 		delete [] heightfield_;
 	heightfield_ = NULL;
 
+}
+
+void FieldMeterGraph::drawGrosviewStrip( int mandatory )
+{
+	if ( total_ <= 0.0 || width_ <= 0 || height_ <= 0 )
+		return;
+
+	const GrosviewTheme &gv = parent_->gvTheme();
+
+	bool newlyAllocated = false;
+	if ( heightfield_ == NULL ) {
+		if ( numfields_ > 0 && graphNumCols_ > 0 ) {
+			heightfield_ = new double [numfields_ * graphNumCols_];
+			for ( int i = 0; i < graphNumCols_; i++ ) {
+				for ( int j = 0; j < numfields_; j++ ) {
+					heightfield_[i * numfields_ + j] = ( j < numfields_ - 1 ) ? 0.0 : 1.0;
+				}
+			}
+			newlyAllocated = true;
+		}
+	}
+	if ( heightfield_ == NULL )
+		return;
+
+	if ( !mandatory || newlyAllocated ) {
+		if ( graphpos_ >= graphNumCols_ ) {
+			for ( int i = 0; i < graphNumCols_ - 1; i++ ) {
+				for ( int j = 0; j < numfields_; j++ ) {
+					heightfield_[i * numfields_ + j] = heightfield_[(i + 1) * numfields_ + j];
+				}
+			}
+			graphpos_ = graphNumCols_ - 1;
+		}
+
+		double activeSum = 0.0;
+		for ( int i = 0; i < numfields_; i++ ) {
+			double a;
+			if ( i == numfields_ - 1 && numfields_ > 1 ) {
+				a = 1.0 - activeSum;
+			} else {
+				a = fields_[i] / total_;
+				if ( a < 0.0 ) a = 0.0;
+				if ( a > 1.0 ) a = 1.0;
+				activeSum += a;
+			}
+			if ( a < 0.0 ) a = 0.0;
+			if ( a > 1.0 ) a = 1.0;
+			heightfield_[graphpos_ * numfields_ + i] = a;
+		}
+		graphpos_++;
+
+		double activeFrac = computeActiveFrac();
+		updatePeak( activeFrac );
+	}
+
+	if ( gv.drawAxisLabels && fabs( total_ - lastScaleTotal_ ) > 1e-6 )
+		drawGrosviewScale();
+
+	bool buffered = parent_->beginBuffer( width_, height_ );
+	int ox = buffered ? 0 : x_;
+	int oy = buffered ? 0 : y_;
+
+	// Dark stripchart trough background
+	parent_->setForeground( gv.barBg );
+	parent_->fillRect( ox, oy, width_, height_ );
+
+	// Subtle horizontal & vertical reference grid lines
+	if ( gv.ticks > 1 ) {
+		parent_->setForeground( gv.grid );
+		for ( int t = 1; t < gv.ticks; t++ ) {
+			int gy = oy + height_ - 1 - ( t * ( height_ - 1 ) ) / gv.ticks;
+			parent_->drawTargetLine( ox, gy, ox + width_ - 1, gy );
+			int gx = ox + ( t * ( width_ - 1 ) ) / gv.ticks;
+			parent_->drawTargetLine( gx, oy, gx, oy + height_ - 1 );
+		}
+	}
+
+	// Draw stacked active columns (leaving idle region as dark grid canvas)
+	int activeFields = ( numfields_ > 1 ) ? ( numfields_ - 1 ) : numfields_;
+	for ( int i = 0; i < graphNumCols_; i++ ) {
+		int cx = ox + ( i * width_ ) / graphNumCols_;
+		int cw = ( ox + ( ( i + 1 ) * width_ ) / graphNumCols_ ) - cx;
+		if ( cw <= 0 )
+			continue;
+
+		int curY = oy + height_;
+		for ( int j = 0; j < activeFields; j++ ) {
+			double val = heightfield_[i * numfields_ + j];
+			if ( val <= 0.0 )
+				continue;
+			int bh = (int)( val * height_ + 0.5 );
+			if ( bh == 0 && val > 0.005 )
+				bh = 1; // keep low-level spikes visible
+			if ( bh > ( curY - oy ) )
+				bh = curY - oy;
+			if ( bh > 0 ) {
+				curY -= bh;
+				parent_->setForeground( effectiveFieldColor(j) );
+				parent_->fillRect( cx, curY, cw, bh );
+			}
+		}
+	}
+
+	// Horizontal threshold / limit dashed line (limcolor)
+	if ( gv.showLimits && limitFrac_ > 0.0 && limitFrac_ <= 1.0 ) {
+		int ly = oy + height_ - 1 - (int)( limitFrac_ * ( height_ - 1 ) + 0.5 );
+		parent_->setLineDashed( true );
+		parent_->setForeground( gv.limColor );
+		parent_->drawTargetLine( ox, ly, ox + width_ - 1, ly );
+		parent_->setLineDashed( false );
+	}
+
+	// Horizontal sliding peak / high-water line + right-edge indicator tab (maxcolor)
+	if ( gv.showPeaks && peakFrac_ > 0.005 ) {
+		int py = oy + height_ - 1 - (int)( peakFrac_ * ( height_ - 1 ) + 0.5 );
+		if ( py < oy ) py = oy;
+		if ( py >= oy + height_ ) py = oy + height_ - 1;
+		parent_->setForeground( gv.maxColor );
+		parent_->drawTargetLine( ox, py, ox + width_ - 1, py );
+		int tabW = ( width_ >= 5 ) ? 4 : width_;
+		int tabY = ( py > oy ) ? ( py - 1 ) : oy;
+		int tabH = ( tabY + 3 <= oy + height_ ) ? 3 : ( oy + height_ - tabY );
+		parent_->fillRect( ox + width_ - tabW, tabY, tabW, tabH );
+	}
+
+	if ( buffered )
+		parent_->endBuffer( x_, y_, width_, height_ );
+
+	if ( wantsGrosviewBoxes() )
+		drawGrosviewBoxes( mandatory );
+	else if ( dousedlegends_ && !( gv.numericBoxes && print_ == PERCENT ) )
+		drawGrosviewUsed( mandatory );
 }

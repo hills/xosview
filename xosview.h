@@ -16,6 +16,46 @@ extern double MAX_SAMPLES_PER_SECOND;
 
 class Meter;
 
+struct GrosviewTheme {
+  unsigned long barBg;
+  unsigned long barShadow;
+  unsigned long barHighlight;
+  unsigned long barFrame;
+  unsigned long grid;
+  unsigned long tick;
+  unsigned long title;
+  unsigned long legend;
+  unsigned long header;
+  unsigned long maxColor;
+  unsigned long limColor;
+  unsigned long idleColor;
+  unsigned long defaultAquamarine;
+  unsigned long boxBlack;
+  unsigned long boxWhite;
+
+  bool showHeader;
+  bool bevel;
+  bool swatches;
+  bool showScale;
+  int ticks;
+  bool showPeaks;
+  double peakDecay;
+  int peakHold;
+  bool showLimits;
+  double defaultLimit;
+  bool numericBoxes;
+  bool forceGraph;
+
+  int headerH;
+  int bevelSize;
+  int titleRowH;
+  int scaleRowH;
+  int slotSpacing;
+  int boxColW;
+  bool drawTicks;
+  bool drawAxisLabels;
+};
+
 class XOSView : public XWin {
 public:
   XOSView( const char* instName, int argc, char *argv[] );
@@ -30,6 +70,8 @@ public:
   // used by meter makers
   int xoff(void) const { return xoff_; }
   int newypos( void );
+  bool isGrosview(void) const { return grosview_; }
+  const GrosviewTheme &gvTheme(void) const { return gv_; }
 
   enum windowVisibilityState { FULLY_VISIBLE, PARTIALLY_VISIBILE, OBSCURED };
   enum windowVisibilityState getWindowVisibilityState(void) { return windowVisibility; }
@@ -51,6 +93,10 @@ protected:
   int caption_, legend_, xoff_, yoff_, nummeters_, usedlabels_;
   int hmargin_, vmargin_, vspacing_;
   unsigned long sleeptime_, usleeptime_;
+  bool grosview_;
+  GrosviewTheme gv_;
+
+  void drawGrosviewChrome( void );
 
   void usleep_via_select( unsigned long usec );
   void addmeter( Meter *fm );

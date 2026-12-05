@@ -2,18 +2,18 @@
 
 ! General Resources
 
-!xosview*title:
+xosview*title:              gr_osview
 !xosview*geometry:           +5+5
 !xosview*display:
 xosview*captions:           True
 xosview*labels:             True
-xosview*meterLabelColor:    wheat
+xosview*meterLabelColor:    #000000
 xosview*usedlabels:         True
-xosview*usedLabelColor:     wheat
+xosview*usedLabelColor:     #000000
 xosview*borderwidth:        1
-xosview*font:               7x13bold
-xosview*background:         navy
-xosview*foreground:         wheat
+xosview*font:               xft:Times:bold:italic:pixelsize=13
+xosview*background:         #a4a4a4
+xosview*foreground:         #000000
 xosview*enableStipple:	    False ! Change to true to try beta stipple support.
 xosview*samplesPerSec:      10
 xosview*graphNumCols:       135   ! number of samples shown in a graph
@@ -21,11 +21,11 @@ xosview*graphNumCols:       135   ! number of samples shown in a graph
 ! Load Meter Resources
 ! We don't need to enable the Decay option, as it is already time-averaged.
 
-xosview*load:               True
-xosview*loadCritColor:      red
-xosview*loadWarnColor:      orange
-xosview*loadProcColor:      seagreen
-xosview*loadIdleColor:      aquamarine
+xosview*load:               False
+xosview*loadCritColor:      #e01010
+xosview*loadWarnColor:      #e8e800
+xosview*loadProcColor:      #0000ff
+xosview*loadIdleColor:      #989898
 xosview*loadPriority:       20
 xosview*loadCritThreshold:  auto  ! auto or number
 xosview*loadWarnThreshold:  auto  ! auto or number
@@ -37,10 +37,10 @@ xosview*loadCpuSpeed:       True
 ! Gfx Meter Resources ( Irix )
 
 xosview*gfx:               True
-xosview*gfxCritColor:      red
-xosview*gfxWarnColor:      orange
-xosview*gfxSwapColor:      seagreen
-xosview*gfxIdleColor:      aquamarine
+xosview*gfxCritColor:      #e01010
+xosview*gfxWarnColor:      #e8e800
+xosview*gfxSwapColor:      #0000ff
+xosview*gfxIdleColor:      #989898
 xosview*gfxPriority:       1    ! don't change, until you know what you do
 xosview*gfxCritThreshold:  120  ! swapbuffers/s per pipe
 xosview*gfxWarnThreshold:  60   ! swapbuffers/s per pipe
@@ -52,19 +52,19 @@ xosview*gfxUsedFormat:	   autoscale
 
 xosview*cpu:                True
 xosview*cpuFields:          USR SYS WIO IDLE
-xosview*cpuUserColor:       seagreen
-xosview*cpuNiceColor:       yellow
-xosview*cpuSystemColor:     orange
-xosview*cpuInterruptColor:  lightblue
-xosview*cpuSInterruptColor: orange red
-xosview*cpuWaitColor:       red
-xosview*cpuFreeColor:       aquamarine
-xosview*cpuGuestColor:      blue
-xosview*cpuNiceGuestColor:  gold
-xosview*cpuStolenColor:     purple
-xosview*cpuPriority:        1
-xosview*cpuDecay:           True
-xosview*cpuGraph:           True
+xosview*cpuUserColor:       #0000ff
+xosview*cpuNiceColor:       #00f0f0
+xosview*cpuSystemColor:     #e01010
+xosview*cpuInterruptColor:  #e8e800
+xosview*cpuSInterruptColor: #e8e800
+xosview*cpuWaitColor:       #e8e800
+xosview*cpuFreeColor:       #14e814
+xosview*cpuGuestColor:      #00f0f0
+xosview*cpuNiceGuestColor:  #ff00ff
+xosview*cpuStolenColor:     #ff00ff
+xosview*cpuPriority:        2
+xosview*cpuDecay:           False
+xosview*cpuGraph:           False
 xosview*cpuUsedFormat:	    percent
 xosview*cpuFormat:          auto   ! single, all, auto or both
 
@@ -72,18 +72,18 @@ xosview*cpuFormat:          auto   ! single, all, auto or both
 ! Not all of these are used by a specific platform.
 
 xosview*mem:                True
-xosview*memKernelColor:     yellow
-xosview*memUsedColor:       seagreen
-xosview*memSharedColor:     SkyBlue
-xosview*memBufferColor:     red
-xosview*memSlabColor:	    blue
-xosview*memCacheColor:      orange
-xosview*memFreeColor:       aquamarine
-xosview*memTextColor:       blue
-xosview*memOtherColor:      orange
-xosview*memActiveColor:	    blue
-xosview*memInactiveColor:   lightblue
-xosview*memWiredColor:      orange
+xosview*memKernelColor:     #0000ff
+xosview*memUsedColor:       #0000ff
+xosview*memSharedColor:     #00f0f0
+xosview*memBufferColor:     #00f0f0
+xosview*memSlabColor:	    #e01010
+xosview*memCacheColor:      #ff00ff
+xosview*memFreeColor:       #14e814
+xosview*memTextColor:       #0000ff
+xosview*memOtherColor:      #ff00ff
+xosview*memActiveColor:	    #0000ff
+xosview*memInactiveColor:   #00f0f0
+xosview*memWiredColor:      #e01010
 xosview*memPriority:        10
 xosview*memDecay:           False
 xosview*memGraph:           False
@@ -92,8 +92,8 @@ xosview*memUsedFormat:	    autoscale
 ! Swap Meter Resources
 
 xosview*swap:               True
-xosview*swapUsedColor:      seagreen
-xosview*swapFreeColor:      aquamarine
+xosview*swapUsedColor:      #e01010
+xosview*swapFreeColor:      #989898
 xosview*swapPriority:       10
 xosview*swapDecay:          False
 xosview*swapGraph:          False
@@ -104,9 +104,9 @@ xosview*swapUsedFormat:	    autoscale
 
 xosview*page:               True
 xosview*pageBandwidth:      120
-xosview*pageInColor:        SkyBlue
-xosview*pageOutColor:       SlateBlue1
-xosview*pageIdleColor:      aquamarine
+xosview*pageInColor:        #0000ff
+xosview*pageOutColor:       #ff00ff
+xosview*pageIdleColor:      #989898
 xosview*pagePriority:       5
 xosview*pageDecay:          False
 xosview*pageGraph:          False
@@ -117,12 +117,12 @@ xosview*pageUsedFormat:     autoscale
 
 xosview*net:		    True
 xosview*netBandwidth:       10000000  ! for 100Mbit/s
-xosview*netInColor:         SkyBlue
-xosview*netOutColor:        SlateBlue1
-xosview*netBackground:      aquamarine
+xosview*netInColor:         #0000ff
+xosview*netOutColor:        #00f0f0
+xosview*netBackground:      #989898
 xosview*netPriority:        2
-xosview*netDecay:           True
-xosview*netGraph:           True
+xosview*netDecay:           False
+xosview*netGraph:           False
 xosview*netUsedFormat:	    autoscale
 xosview*netIface:           False
 
@@ -171,40 +171,40 @@ xosview*irqrateGraph:	False
 
 ! Battery Meter Resources
 
-xosview*battery:            True
-xosview*batteryLeftColor:   orange
-xosview*batteryUsedColor:   aquamarine
+xosview*battery:            False
+xosview*batteryLeftColor:   #e8e800
+xosview*batteryUsedColor:   #989898
 xosview*batteryPriority:    50
 xosview*batteryUsedFormat:  percent
-xosview*batteryChargeColor: seagreen
-xosview*batteryFullColor:   magenta
-xosview*batteryLowColor:    red
-xosview*batteryCritColor:   red
-xosview*batteryNoneColor:   grey
+xosview*batteryChargeColor: #14e814
+xosview*batteryFullColor:   #ff00ff
+xosview*batteryLowColor:    #e01010
+xosview*batteryCritColor:   #e01010
+xosview*batteryNoneColor:   #989898
 
 ! Wireless Meter Resources
 
-xosview*wireless:            True
-xosview*PoorQualityColor:    red
-xosview*FairQualityColor:    orange
-xosview*GoodQualityColor:    seagreen
-xosview*wirelessUsedColor:   aquamarine
+xosview*wireless:            False
+xosview*PoorQualityColor:    #e01010
+xosview*FairQualityColor:    #e8e800
+xosview*GoodQualityColor:    #14e814
+xosview*wirelessUsedColor:   #989898
 xosview*wirelessPriority:    1
 xosview*wirelessUsedFormat:  autoscale
-xosview*wirelessDecay:       True
+xosview*wirelessDecay:       False
 
 ! Disk Meter Resources
 
 xosview*disk:		    True
-xosview*diskUsedColor:	    seagreen
-xosview*diskIdleColor:	    aquamarine
-xosview*diskWriteColor:     SlateBlue1
-xosview*diskReadColor:      SkyBlue
+xosview*diskUsedColor:	    #0000ff
+xosview*diskIdleColor:	    #989898
+xosview*diskWriteColor:     #00f0f0
+xosview*diskReadColor:      #0000ff
 xosview*diskBandwidth:      100000000 ! 100MB/s
-xosview*diskPriority:	    10
-xosview*diskDecay:	    True
+xosview*diskPriority:	    5
+xosview*diskDecay:	    False
 xosview*diskUsedFormat:     autoscale
-xosview*diskGraph:	    True
+xosview*diskGraph:	    False
 
 
 xosview*RAID:                 False
@@ -289,4 +289,33 @@ xosview*bsdsensorUsedFormat:     float
 ! xosview*bsdsensor1:              it0.temp1
 ! xosview*bsdsensorLabel1:         CPU0
 ! xosview*bsdsensorHigh1:          100
+
+! gr_osview Mode Resources (SGI IRIX gr_osview style)
+xosview*grosview:                  True
+xosview*grosviewBackground:        #a4a4a4
+xosview*grosviewBarBgColor:        #989898
+xosview*grosviewBarShadowColor:    #000000
+xosview*grosviewBarHighlightColor: #d4d4d4
+xosview*grosviewBarFrameColor:     #000000
+xosview*grosviewGridColor:         #7c7c7c
+xosview*grosviewTickColor:         #000000
+xosview*grosviewTitleColor:        #000000
+xosview*grosviewLegendColor:       #000000
+xosview*grosviewHeaderColor:       #000000
+xosview*grosviewMaxColor:          #ff2020
+xosview*grosviewLimColor:          #ffffff
+xosview*grosviewIdleColor:         #989898
+xosview*grosviewSmallFont:         xft:Times:bold:italic:pixelsize=11
+xosview*grosviewHeader:            False
+xosview*grosviewBevel:             False
+xosview*grosviewSwatches:          False
+xosview*grosviewShowScale:         True
+xosview*grosviewTicks:             10
+xosview*grosviewShowPeaks:         False
+xosview*grosviewPeakDecay:         0.98
+xosview*grosviewPeakHold:          25
+xosview*grosviewShowLimits:        False
+xosview*grosviewLimit:             0.80
+xosview*grosviewNumericBoxes:      True
+xosview*grosviewGraph:             False
 

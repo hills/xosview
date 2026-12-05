@@ -109,6 +109,8 @@ XOSView::XOSView( const char * instName, int argc, char *argv[] ) : XWin(),
   yoff_ = 0;
   nummeters_ = 0;
   meters_ = NULL;
+  grosview_ = false;
+  memset(&gv_, 0, sizeof(gv_));
   name_ = const_cast<char *>("xosview");
   _deferred_resize = true;
   _deferred_redraw = true;
@@ -165,7 +167,10 @@ void XOSView::checkVersion(int argc, char *argv[]) const
     }
 
 void XOSView::figureSize ( void ) {
-  if ( legend_ ){
+  if ( grosview_ ) {
+    xoff_ = hmargin_ + 2;
+    yoff_ = 0;
+  } else if ( legend_ ){
     if ( !usedlabels_ )
       xoff_ = textWidth( "XXXXXX" );
     else
@@ -221,6 +226,8 @@ void XOSView::addmeter( Meter *fm ){
 }
 
 int XOSView::findx( void ){
+  if ( grosview_ )
+    return 400;
   if ( legend_ ){
     if ( !usedlabels_ )
       return textWidth( "XXXXXXXXXXXXXXXXXXXXXXXX" );
@@ -231,6 +238,12 @@ int XOSView::findx( void ){
 }
 
 int XOSView::findy( void ){
+  if ( grosview_ ) {
+    int hdr = gv_.showHeader ? (textHeight() + 8) : 0;
+    int slot = MAX(46, textHeight() + 30);
+    int sp = MAX(3, MIN(vspacing_, 6));
+    return hdr + 2 * MAX(vmargin_, 4) + nummeters_ * slot + MAX(0, nummeters_ - 1) * sp;
+  }
   if ( legend_ )
     return 10 + textHeight() * nummeters_ * ( caption_ ? 2 : 1 );
 
@@ -257,6 +270,47 @@ void XOSView::checkOverallResources() {
   // use "free" labels
   if ( isResourceTrue("usedlabels") )
       usedlabels_ = 1;
+
+  grosview_ = ( isResourceTrue("grosview") != 0 );
+  if ( grosview_ ) {
+    setSmallFont( getResourceOrUseDefault("grosviewSmallFont",
+                  "xft:Times:bold:italic:pixelsize=11") );
+    gv_.barBg        = allocColor( getResourceOrUseDefault("grosviewBarBgColor", "#989898") );
+    gv_.barShadow    = allocColor( getResourceOrUseDefault("grosviewBarShadowColor", "#000000") );
+    gv_.barHighlight = allocColor( getResourceOrUseDefault("grosviewBarHighlightColor", "#d4d4d4") );
+    gv_.barFrame     = allocColor( getResourceOrUseDefault("grosviewBarFrameColor", "#000000") );
+    gv_.grid         = allocColor( getResourceOrUseDefault("grosviewGridColor", "#7c7c7c") );
+    gv_.tick         = allocColor( getResourceOrUseDefault("grosviewTickColor", "#000000") );
+    gv_.title        = allocColor( getResourceOrUseDefault("grosviewTitleColor", "#000000") );
+    gv_.legend       = allocColor( getResourceOrUseDefault("grosviewLegendColor", "#000000") );
+    gv_.header       = allocColor( getResourceOrUseDefault("grosviewHeaderColor", "#000000") );
+    gv_.maxColor     = allocColor( getResourceOrUseDefault("grosviewMaxColor", "#ff2020") );
+    gv_.limColor     = allocColor( getResourceOrUseDefault("grosviewLimColor", "#ffffff") );
+    gv_.idleColor    = allocColor( getResourceOrUseDefault("grosviewIdleColor", "#989898") );
+    gv_.defaultAquamarine = allocColor( "aquamarine" );
+    gv_.boxBlack     = allocColor( "#000000" );
+    gv_.boxWhite     = allocColor( "#ffffff" );
+
+    gv_.showHeader   = ( isResourceTrue("grosviewHeader") != 0 );
+    gv_.bevel        = ( isResourceTrue("grosviewBevel") != 0 );
+    gv_.swatches     = ( isResourceTrue("grosviewSwatches") != 0 );
+    gv_.showScale    = ( isResourceTrue("grosviewShowScale") != 0 );
+    gv_.ticks        = atoi( getResourceOrUseDefault("grosviewTicks", "10") );
+    if ( gv_.ticks < 1 ) gv_.ticks = 1;
+    if ( gv_.ticks > 20 ) gv_.ticks = 20;
+    gv_.showPeaks    = ( isResourceTrue("grosviewShowPeaks") != 0 );
+    gv_.peakDecay    = atof( getResourceOrUseDefault("grosviewPeakDecay", "0.98") );
+    if ( gv_.peakDecay <= 0.0 ) gv_.peakDecay = 0.0;
+    if ( gv_.peakDecay > 1.0 ) gv_.peakDecay = 1.0;
+    gv_.peakHold     = atoi( getResourceOrUseDefault("grosviewPeakHold", "25") );
+    if ( gv_.peakHold < 0 ) gv_.peakHold = 0;
+    gv_.showLimits   = ( isResourceTrue("grosviewShowLimits") != 0 );
+    gv_.defaultLimit = atof( getResourceOrUseDefault("grosviewLimit", "0.80") );
+    if ( gv_.defaultLimit < 0.0 ) gv_.defaultLimit = 0.0;
+    if ( gv_.defaultLimit > 1.0 ) gv_.defaultLimit = 1.0;
+    gv_.numericBoxes = ( isResourceTrue("grosviewNumericBoxes") != 0 );
+    gv_.forceGraph   = ( isResourceTrue("grosviewGraph") != 0 );
+  }
 }
 
 const char *XOSView::winname( void ){
@@ -272,6 +326,77 @@ const char *XOSView::winname( void ){
 
 
 void  XOSView::resize( void ){
+  if ( grosview_ ) {
+    int topmargin = MAX(vmargin_, 4);
+    int leftmargin = MAX(hmargin_, 4);
+    int headerH = gv_.showHeader ? (textHeight() + 7) : 0;
+    int spacing = MAX(3, MIN(vspacing_, 6));
+    int bevel = gv_.bevel ? 2 : 1;
+    int outerPad = gv_.bevel ? 2 : 0;
+
+    int availH = height_ - 2 * topmargin - headerH - (nummeters_ - 1) * spacing;
+    int slotH = (nummeters_ > 0) ? (availH / nummeters_) : availH;
+    if (slotH < 12) slotH = 12;
+
+    int titleRowH = legend_ ? (textHeight() + 2) : 0;
+    bool wantAxisText = ( gv_.bevel || gv_.forceGraph );
+    int fullScaleH = 3 + smallTextHeight() + 1;
+    int compactScaleH = 3;
+
+    int scaleRowH = 0;
+    bool drawTicks = false;
+    bool drawAxisLabels = false;
+    if ( gv_.showScale ) {
+      if ( wantAxisText && slotH - titleRowH - 2 * bevel - fullScaleH >= 8 ) {
+        scaleRowH = fullScaleH;
+        drawTicks = true;
+        drawAxisLabels = true;
+      } else if ( slotH - titleRowH - 2 * bevel - compactScaleH >= 6 ) {
+        scaleRowH = compactScaleH;
+        drawTicks = true;
+        drawAxisLabels = false;
+      }
+    }
+
+    int barH = slotH - titleRowH - scaleRowH - 2 * bevel;
+    if ( barH < 4 ) {
+      titleRowH = (slotH >= 14 && legend_) ? (smallTextHeight() + 1) : 0;
+      scaleRowH = 0;
+      drawTicks = false;
+      drawAxisLabels = false;
+      barH = MAX(3, slotH - titleRowH - 2 * bevel);
+    }
+
+    gv_.headerH = headerH;
+    gv_.bevelSize = bevel;
+    gv_.titleRowH = titleRowH;
+    gv_.scaleRowH = scaleRowH;
+    gv_.slotSpacing = spacing;
+    gv_.boxColW = gv_.numericBoxes ? MAX(44, smallTextWidth("999.9M") + 8) : 0;
+    gv_.drawTicks = drawTicks;
+    gv_.drawAxisLabels = drawAxisLabels;
+
+    int barX = leftmargin + outerPad + bevel;
+    int fullBarW = width_ - 2 * (leftmargin + outerPad + bevel);
+    if ( fullBarW < 10 ) fullBarW = 10;
+
+    int idx = 0;
+    MeterNode *tmp = meters_;
+    while ( tmp != NULL ) {
+      int slotY = topmargin + headerH + idx * (slotH + spacing);
+      int barY = slotY + titleRowH + bevel;
+      int rightReserve = ( tmp->meter_->wantsGrosviewBoxes() && gv_.boxColW > 0 && fullBarW > gv_.boxColW + 40 )
+        ? ( gv_.boxColW + 6 )
+        : 0;
+      int barW = fullBarW - rightReserve;
+      if ( barW < 10 ) barW = 10;
+      tmp->meter_->resize( barX, barY, barW, barH );
+      tmp = tmp->next_;
+      idx++;
+    }
+    return;
+  }
+
   int spacing = vspacing_+1;
   int topmargin = vmargin_;
   int rightmargin = hmargin_;
@@ -307,12 +432,69 @@ XOSView::~XOSView( void ){
   }
 }
 
+void XOSView::drawGrosviewChrome(void) {
+  // Subtle outer bevel frame around the canvas
+  if ( gv_.bevel && width_ > 4 && height_ > 4 ) {
+    drawBevel( 0, 0, width_, height_, 1, gv_.barHighlight, gv_.barShadow );
+    drawBevel( 1, 1, width_ - 2, height_ - 2, 1, gv_.barFrame, gv_.barShadow );
+  }
+
+  int leftmargin = MAX(hmargin_, 4);
+  int topmargin = MAX(vmargin_, 4);
+
+  if ( gv_.showHeader && gv_.headerH > 0 ) {
+    char host[128];
+    if ( gethostname(host, sizeof(host) - 1) != 0 )
+      snprintf(host, sizeof(host), "localhost");
+    host[sizeof(host) - 1] = '\0';
+
+    int baseline = topmargin + textAscent();
+    useSmallFont( false );
+    setForeground( gv_.header );
+    drawString( leftmargin + 2, baseline, host );
+
+    const char *tag = gv_.forceGraph ? "gr_osview [strip]" : "gr_osview";
+    useSmallFont( true );
+    int tagW = smallTextWidth( tag );
+    setForeground( gv_.tick );
+    if ( leftmargin + 2 + textWidth(host) + 8 < width_ - leftmargin - 2 - tagW ) {
+      drawString( width_ - leftmargin - 2 - tagW, baseline, tag );
+    }
+    useSmallFont( false );
+
+    // Etched 2px horizontal groove under header
+    int ruleY = topmargin + gv_.headerH - 3;
+    setForeground( gv_.barShadow );
+    drawLine( leftmargin + 1, ruleY, width_ - leftmargin - 2, ruleY );
+    setForeground( gv_.barHighlight );
+    drawLine( leftmargin + 1, ruleY + 1, width_ - leftmargin - 2, ruleY + 1 );
+  }
+
+  // Subtle etched divider grooves between meter panels (only in beveled mode)
+  if ( gv_.bevel && gv_.slotSpacing >= 3 && nummeters_ > 1 ) {
+    MeterNode *tmp = meters_;
+    while ( tmp != NULL && tmp->next_ != NULL ) {
+      int panelBottom = tmp->meter_->getY() + tmp->meter_->getHeight()
+                      + gv_.bevelSize + gv_.scaleRowH;
+      int divY = panelBottom + gv_.slotSpacing / 2;
+      setForeground( gv_.barShadow );
+      drawLine( leftmargin + 2, divY, width_ - leftmargin - 3, divY );
+      setForeground( gv_.grid );
+      drawLine( leftmargin + 2, divY + 1, width_ - leftmargin - 3, divY + 1 );
+      tmp = tmp->next_;
+    }
+  }
+}
+
 void XOSView::draw(void) {
   if (windowVisibility != OBSCURED) {
     MeterNode *tmp = meters_;
 
     XOSDEBUG("Doing draw.\n");
     clear();
+
+    if ( grosview_ )
+      drawGrosviewChrome();
 
     while (tmp != NULL) {
       tmp->meter_->draw();
