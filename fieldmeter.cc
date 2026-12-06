@@ -477,6 +477,67 @@ void FieldMeter::formatUsedStr( char *buf, size_t len ) const {
   }
 }
 
+static void formatGrosviewTitle( const char *raw, char *out, size_t len ) {
+  if ( !raw || raw[0] == '\0' ) {
+    out[0] = '\0';
+    return;
+  }
+  if ( !strcasecmp( raw, "CPU" ) ) {
+    snprintf( out, len, "CPU Usage:" );
+  } else if ( !strncasecmp( raw, "CPU", 3 ) && isdigit( (unsigned char)raw[3] ) ) {
+    snprintf( out, len, "CPU %s Usage:", raw + 3 );
+  } else if ( !strcasecmp( raw, "MEM" ) ) {
+    snprintf( out, len, "Memory:" );
+  } else if ( !strcasecmp( raw, "DISK" ) ) {
+    snprintf( out, len, "Disk I/O:" );
+  } else if ( !strcasecmp( raw, "SWAP" ) ) {
+    snprintf( out, len, "Swap:" );
+  } else if ( !strcasecmp( raw, "PAGE" ) ) {
+    snprintf( out, len, "Paging:" );
+  } else if ( !strcasecmp( raw, "NET" ) ) {
+    snprintf( out, len, "Network:" );
+  } else if ( !strcasecmp( raw, "LOAD" ) ) {
+    snprintf( out, len, "Load:" );
+  } else if ( !strcasecmp( raw, "BTRY" ) ) {
+    snprintf( out, len, "Battery:" );
+  } else if ( !strcasecmp( raw, "IRQs" ) || !strcasecmp( raw, "INTS" ) ) {
+    snprintf( out, len, "Interrupts:" );
+  } else if ( !strncasecmp( raw, "WLAN", 4 ) ) {
+    snprintf( out, len, "Wireless:" );
+  } else {
+    snprintf( out, len, "%s:", raw );
+  }
+}
+
+static const char *formatGrosviewField( const char *title, const char *lower ) {
+  bool isCpu  = ( title && !strncasecmp( title, "CPU", 3 ) );
+  bool isMem  = ( title && !strcasecmp( title, "MEM" ) );
+  bool isPage = ( title && !strcasecmp( title, "PAGE" ) );
+  bool isBtry = ( title && !strcasecmp( title, "BTRY" ) );
+
+  if ( isCpu ) {
+    if ( !strcmp( lower, "usr" ) ) return "user";
+    if ( !strcmp( lower, "nic" ) ) return "nice";
+    if ( !strcmp( lower, "wio" ) ) return "wait";
+    if ( !strcmp( lower, "int" ) ) return "intr";
+    if ( !strcmp( lower, "hi"  ) ) return "hintr";
+    if ( !strcmp( lower, "si"  ) ) return "sintr";
+    if ( !strcmp( lower, "gst" ) ) return "guest";
+    if ( !strcmp( lower, "stl" ) ) return "steal";
+  } else if ( isMem ) {
+    if ( !strcmp( lower, "used"  ) ) return "user";
+    if ( !strcmp( lower, "buff"  ) ) return "fs ctl";
+    if ( !strcmp( lower, "slab"  ) ) return "kernel";
+    if ( !strcmp( lower, "cache" ) ) return "fs cache";
+  } else if ( isPage ) {
+    if ( !strcmp( lower, "in"  ) ) return "pgin";
+    if ( !strcmp( lower, "out" ) ) return "pgout";
+  } else if ( isBtry ) {
+    if ( !strcmp( lower, "chrg" ) ) return "charge";
+  }
+  return lower;
+}
+
 void FieldMeter::drawGrosviewHeader( void ) {
   const GrosviewTheme &gv = parent_->gvTheme();
   if ( !dolegends_ || gv.titleRowH <= 0 )
@@ -494,8 +555,8 @@ void FieldMeter::drawGrosviewHeader( void ) {
   int titleX = x_ - bevel;
 
   char titleBuf[80];
-  if ( !gv.swatches && title_ && title_[0] != '\0' )
-    snprintf( titleBuf, sizeof(titleBuf), "%s:", title_ );
+  if ( !gv.swatches )
+    formatGrosviewTitle( title_, titleBuf, sizeof(titleBuf) );
   else
     snprintf( titleBuf, sizeof(titleBuf), "%s", title_ ? title_ : "" );
 
@@ -510,7 +571,7 @@ void FieldMeter::drawGrosviewHeader( void ) {
   int rightLimit = x_ + width_ + bevel - rightReserve;
 
   if ( docaptions_ && legend_ && legend_[0] != '\0' ) {
-    int sx = titleX + titleW + 6;
+    int sx = titleX + titleW + 5;
     int swatchSize = 6;
     int swatchY = baseline - swatchSize;
     if ( swatchY < rowTop ) swatchY = rowTop;
@@ -553,7 +614,7 @@ void FieldMeter::drawGrosviewHeader( void ) {
         char lower[100];
         for ( int k = 0; k <= n; k++ )
           lower[k] = (char)tolower( (unsigned char)buff[k] );
-        const char *word = ( !strcmp( lower, "usr" ) ) ? "user" : lower;
+        const char *word = formatGrosviewField( title_, lower );
         int wordLen = strlen( word );
 
         parent_->useSmallFont( compactTitle );
@@ -564,7 +625,7 @@ void FieldMeter::drawGrosviewHeader( void ) {
           break;
         parent_->setForeground( effectiveFieldColor(i) );
         parent_->drawString( sx, baseline, word );
-        sx += labelW + 6;
+        sx += labelW + 5;
       }
     }
   }
